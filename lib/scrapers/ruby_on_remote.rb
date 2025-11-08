@@ -7,8 +7,9 @@ require 'uri'
 require 'pry'
 require_relative '../utils/tech_stack.rb'
 
+
 class RubyOnRemote
-  MAX_PAGES = 1000
+  MAX_PAGES = 500
 
   def initialize(base_url)
     @base_url = base_url
@@ -84,17 +85,14 @@ class RubyOnRemote
 
   def build_results(json_data, job_url)
     description = json_data.dig("description") || ""
+
     {
-      job_title: json_data.dig("title"),
       company_name: json_data.dig("hiringOrganization", "name"),
-      company_url: json_data.dig("hiringOrganization", "sameAs"),
-      job_date_posted: json_data.dig("datePosted"),
-      job_valid_until: json_data.dig("validThrough"),
-      country: json_data.dig("applicantLocationRequirements")&.map{|country| country["name"]} || [],
+      company_url: json_data.dig("hiringOrganization", "sameAs")&.chomp("/"),
+      countries: json_data.dig("applicantLocationRequirements")&.map{|country| country["name"]} || [],
       programming_languages: related_keywords(description, Utils::TechStack::TECH_STACK[:programming_languages]),
       frameworks: related_keywords(description, Utils::TechStack::TECH_STACK[:frameworks]),
       other_tech_stack: related_keywords(description, Utils::TechStack::TECH_STACK[:other_tech_stack]),
-      job_url: job_url
     }
   end
 
@@ -106,12 +104,17 @@ class RubyOnRemote
     URI.join(base, href).to_s rescue href
   end
 
+
   def output_file
     puts "\n✅ Found #{@matched_links.size} job postings."
     return if @matched_links.empty?
 
-    CSV.open("csv/rubyonremote.csv", "w", write_headers: true, headers: @matched_links.first.keys) do |csv|
-      @matched_links.each { |job| csv << job.values }
+    begin
+      CSV.open("csv/rubyonremote.csv", "w", write_headers: true, headers: @matched_links.first.keys) do |csv|
+        @matched_links.each { |job| csv << job.values }
+      end
+    rescue StandardError => e
+      puts "⚠️ Output CSV error #{url}: #{e.message}"
     end
 
     puts "💾 Saved to csv/rubyonremote.csv"
