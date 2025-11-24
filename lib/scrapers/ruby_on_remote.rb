@@ -9,7 +9,7 @@ require_relative '../utils/tech_stack.rb'
 
 
 class RubyOnRemote
-  MAX_PAGES = 500
+  MAX_PAGES = 500 # Maximum number of pages to crawl
 
   def initialize(base_url)
     @base_url = base_url
